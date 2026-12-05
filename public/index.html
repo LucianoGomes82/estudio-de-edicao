@@ -16,6 +16,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}
+html{--z:1}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Nunito,system-ui,sans-serif;overflow:hidden}
 h2,h3{font-family:Fredoka,Nunito,sans-serif;margin:0;line-height:1.15}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
@@ -80,7 +81,7 @@ a.btn{color:var(--ink)}.btn:disabled{opacity:.45;cursor:default}
 </header>
 
 <style>
-.work{display:grid;grid-template-columns:76px auto minmax(0,1fr);height:calc(100vh - 56px);height:calc(100dvh - 56px)}
+.work{display:grid;grid-template-columns:76px auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:calc(100vh / var(--z,1) - 56px);height:calc(100dvh / var(--z,1) - 56px)}
 .rail{background:var(--pan);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;overflow-y:auto;z-index:20}
 .rail button{width:68px;min-height:62px;border:0;border-radius:10px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:800;color:var(--mut);flex:none}
 .rail .ri{width:40px;height:32px;border-radius:10px;display:grid;place-items:center}
@@ -270,14 +271,18 @@ a.btn{color:var(--ink)}.btn:disabled{opacity:.45;cursor:default}
         <li>Mantenha textos dentro da linha <b style="color:#16a37b">verde</b>. Entre a roxa e a rosa fica a dobra.</li>
         <li>Cada arte é uma página (embaixo), cada uma com seu formato. Em <b>Imprimir</b> você organiza as folhas A4 (tecla R gira um card) e baixa o PDF. Formatos maiores que A4: Baixar › PDF da arte. Imprima em tamanho real (100%).</li>
       </ol>
+      <h3>Tamanho da interface</h3>
+      <p class="note">“Automático” aumenta botões e textos em telas grandes para a interface ocupar a página.</p>
+      <div class="seg" id="uiz"><button data-z="auto">Automático</button><button data-z="1">100%</button><button data-z="1.25">125%</button><button data-z="1.5">150%</button><button data-z="1.75">175%</button><button data-z="2">200%</button></div>
       <h3>Instalar como app</h3>
       <p class="note">No Android: abra o endereço do app no Chrome e toque em ⋮ › “Instalar app” (ou “Adicionar à tela inicial”). No notebook: no Chrome ou Edge, use o ícone de instalar na barra de endereço — ou, aqui no Claude, Arquivo › Instalar no computador.</p>
       <h3>IA no app instalado (opcional)</h3>
       <p class="note" id="apistat"></p>
-      <p class="note">Fora do Claude, as funções de IA (Criar com IA, Imagem → editável, frases) precisam de uma chave da API da Anthropic (console.anthropic.com). Ela fica guardada só neste aparelho e cada uso é cobrado na sua conta da API.</p>
-      <label class="fld"><span>Chave da API</span><input type="text" id="apikey" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc"></label>
+      <p class="note">Fora do Claude, as funções de IA (Criar com IA, Imagem → editável, frases) usam a sua chave da API da Anthropic. O jeito recomendado é guardá-la como segredo no Cloudflare: aí todos os aparelhos usam a IA só com a senha do app. Cada uso é cobrado na sua conta da API.</p>
+      <div id="senhabox" hidden><label class="fld"><span>Senha do app</span><input type="text" id="appsenha" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc" placeholder="a senha que você criou no Cloudflare"></label><button class="btn wide" id="senhasave" style="margin-bottom:12px">Salvar senha</button></div>
+      <label class="fld"><span>Ou cole uma chave só neste aparelho</span><input type="text" id="apikey" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc"></label>
       <div class="grid2"><button class="btn" id="apisave">Salvar chave</button><button class="btn" id="apidel">Remover</button></div>
-      <p class="note" style="margin-top:12px">Atalhos: Ctrl+Z / Ctrl+Y · Ctrl+C / Ctrl+V copia e cola elementos (até entre bottons) · Ctrl+D duplica · Delete apaga · setas movem (Shift = mais rápido).</p>
+      <p class="note" style="margin-top:12px">Navegação: barras de rolagem, Ctrl + rodinha do mouse dá zoom, arraste o fundo cinza (ou segure Espaço e arraste) para mover a vista, Ctrl 0 ajusta à tela. Atalhos: Ctrl+Z / Ctrl+Y · Ctrl+C / Ctrl+V copia e cola elementos (até entre bottons) · Ctrl+D duplica · Delete apaga · setas movem (Shift = mais rápido).</p>
     </section>
 
     <section data-panel="print" hidden>
@@ -297,7 +302,11 @@ a.btn{color:var(--ink)}.btn:disabled{opacity:.45;cursor:default}
 
 <style>
 .area{position:relative;display:flex;flex-direction:column;background:var(--bg);min-width:0;min-height:0}
-#stage{flex:1;overflow:auto;display:grid;place-items:center;padding:32px;position:relative;min-height:0}
+#stage{flex:1;overflow:auto;display:flex;padding:32px;position:relative;min-height:0;scrollbar-width:auto;scrollbar-color:#b9a9c6 transparent}
+#stage>canvas{margin:auto;flex:none}
+#stage::-webkit-scrollbar{width:14px;height:14px}#stage::-webkit-scrollbar-thumb{background:#b9a9c6;border-radius:8px;border:3px solid var(--bg)}#stage::-webkit-scrollbar-thumb:hover{background:var(--pink)}#stage::-webkit-scrollbar-corner{background:transparent}
+#stage.panning,#stage.panning canvas{cursor:grabbing!important}#stage.spacepan canvas{cursor:grab}
+.zoomb{display:flex;align-items:center;gap:4px}.zoomb button{min-width:34px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--pan);font-weight:800}.zoomb button:hover{border-color:var(--pink)}
 #cv{display:block;touch-action:none;filter:drop-shadow(0 6px 18px rgba(40,20,60,.18))}
 #sc{display:block;touch-action:none;box-shadow:0 4px 20px rgba(40,20,60,.22);background:#fff;cursor:grab}
 #inl{position:absolute;z-index:12;background:rgba(255,255,255,.92);border:2px solid var(--pink);border-radius:8px;text-align:center;padding:4px 8px;resize:none;line-height:1.1;overflow:hidden;color:#222}
@@ -350,6 +359,9 @@ a.btn{color:var(--ink)}.btn:disabled{opacity:.45;cursor:default}
 .fmtc{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0 10px}
 .legd{display:inline-flex;gap:10px;flex-wrap:wrap}.legd i{display:inline-block;width:16px;border-top:2px dashed;vertical-align:middle;margin-inline-end:4px}
 .mrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;justify-content:flex-end}
+@media (min-width:801px){.bbar{flex-wrap:nowrap}.binfo{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;min-width:0;flex:1 1 auto}.bbar .sp{flex:0 0 0}}
+@media (min-width:801px) and (max-width:1450px){.binfo .legd{display:none}}
+@media (max-height:820px){.strip{padding:6px 14px 4px;gap:8px}.pg canvas{width:54px;height:54px}.pg.sh canvas{width:40px;height:56px}.pg.add{width:64px;height:72px;font-size:11px}.bbar{min-height:44px}}
 #toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--plum);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 </style>
@@ -362,7 +374,7 @@ a.btn{color:var(--ink)}.btn:disabled{opacity:.45;cursor:default}
     <label class="tg editonly-b" id="guidesw"><input type="checkbox" id="guides" checked>Guias</label>
     <span class="binfo" id="binfo"></span>
     <span class="sp"></span>
-    <input type="range" id="zr" min="25" max="300" step="5" value="100" aria-label="Zoom"><output id="zv" style="width:44px;text-align:right">100%</output>
+    <span class="zoomb"><button id="zout" title="Diminuir zoom (Ctrl −)" aria-label="Diminuir zoom">−</button><input type="range" id="zr" min="25" max="400" step="5" value="100" aria-label="Zoom"><button id="zin" title="Aumentar zoom (Ctrl +)" aria-label="Aumentar zoom">+</button><output id="zv" style="width:46px;text-align:right">100%</output><button id="zfit" title="Ajustar à tela (Ctrl 0)" style="padding:0 10px">Ajustar</button></span>
     <button class="pbtn on" id="pagesBtn"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="14" rx="1.5"/><rect x="14" y="5" width="7" height="14" rx="1.5"/></svg><span id="pagesL">Páginas</span> <span id="pgcount"></span></button>
   </div>
 </main>
@@ -391,6 +403,10 @@ function addImg(src){const id='i'+uid();regImg(id,src);return id}
 let view='edit',col=[],ups=[],sheets=[{items:[]}],shp=0,shCfg={m:5,g:1},shSel=null,shPrev=null;
 let state,sel=null,zoom=1,showGuides=true,hist=[],hi=-1,panel=null,layerClip=null,replaceId=null,guideX=false,guideY=false,loaded=false;
 const cur=()=>state.layers.find(l=>l.id===sel);
+let Z=1;
+function uiPref(){try{return localStorage.getItem('estudio-ui')||'auto'}catch(e){return'auto'}}
+function uiScale(){const p=uiPref(),auto=innerWidth>800?Math.max(1,Math.min(2.2,Math.min(innerWidth/1440,innerHeight/820))):1;let z=p==='auto'?auto:(parseFloat(p)||1);if(innerWidth/z<360)z=Math.max(1,innerWidth/360);if(Math.abs(z-1)<.04)z=1;Z=Math.round(z*100)/100;document.documentElement.style.zoom=Z===1?'':String(Z);document.documentElement.style.setProperty('--z',Z);const el=document.getElementById('uiz');if(el)[...el.children].forEach(b=>b.classList.toggle('on',b.dataset.z===p))}
+uiScale();
 
 /* ---------- desenho ---------- */
 function paintBg(ctx,b,RX,RY){RY=RY||RX;const R=Math.max(RX,RY);let f=b.c1;if(b.mode==='white')f='#ffffff';else if(b.mode==='linear'){const a=(b.angle-90)*Math.PI/180,x=Math.cos(a)*R,y=Math.sin(a)*R;f=ctx.createLinearGradient(-x,-y,x,y);f.addColorStop(0,b.c1);f.addColorStop(1,b.c2)}else if(b.mode==='radial'){f=ctx.createRadialGradient(0,0,0,0,0,R);f.addColorStop(0,b.c1);f.addColorStop(1,b.c2)}ctx.fillStyle=f;ctx.fillRect(-RX,-RY,2*RX,2*RY)}
@@ -436,7 +452,7 @@ function ext(L){if(L.t==='text'){if(!L._w)drawText(scratch,L);return[L._w/2,L._h
 const cv=$('#cv'),sc=$('#sc'),stageEl=$('#stage'),area=$('#area'),ft=$('#ft'),work=$('#work');
 const edW=()=>G(state).OW+8,edH=()=>G(state).OH+8,edS=()=>Math.max(edW(),edH()),pxmm=()=>edW()/(cv.clientWidth||1),HR=()=>26*pxmm();
 function draw(){if(!state)return;if(view==='sheet')drawSheet();else drawEdit();placeFt()}
-function drawEdit(){const dpr=devicePixelRatio||1,EW=edW(),EH=edH();let k0=Math.min((stageEl.clientWidth-64)/EW,(stageEl.clientHeight-64)/EH);if(Math.max(EW,EH)*k0<200)k0=200/Math.max(EW,EH);k0*=zoom;const cw=Math.round(EW*k0),ch=Math.round(EH*k0);cv.style.width=cw+'px';cv.style.height=ch+'px';const pw=Math.round(cw*dpr),ph=Math.round(ch*dpr);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}const ctx=cv.getContext('2d');render(ctx,state,pw,ph,{pad:8,guides:showGuides,dpr});drawSel(ctx,pw/EW,pw,ph,dpr)}
+function drawEdit(){const dpr=(devicePixelRatio||1)*Z,EW=edW(),EH=edH();let k0=Math.min((stageEl.clientWidth-64)/EW,(stageEl.clientHeight-64)/EH);if(Math.max(EW,EH)*k0<200)k0=200/Math.max(EW,EH);k0*=zoom;const cw=Math.round(EW*k0),ch=Math.round(EH*k0);cv.style.width=cw+'px';cv.style.height=ch+'px';const pw=Math.round(cw*dpr),ph=Math.round(ch*dpr);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}const ctx=cv.getContext('2d');render(ctx,state,pw,ph,{pad:8,guides:showGuides,dpr});drawSel(ctx,pw/EW,pw,ph,dpr)}
 function handles(L){if(L.t==='text'&&L.curve)return{radius:[L.x+L.r,L.y]};const[hw,hh]=ext(L),a=(L.rot||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),tf=(x,y)=>[L.x+x*c-y*s,L.y+x*s+y*c];return{scale:tf(hw,hh),rot:tf(0,-hh-HR())}}
 function drawSel(ctx,k,px,py,dpr){ctx.save();ctx.translate(px/2,py/2);ctx.scale(k,k);const S=edS();
   if(guideX||guideY){ctx.strokeStyle='#e8336e';ctx.lineWidth=1.2*dpr/k;ctx.beginPath();if(guideX){ctx.moveTo(0,-S/2);ctx.lineTo(0,S/2)}if(guideY){ctx.moveTo(-S/2,0);ctx.lineTo(S/2,0)}ctx.stroke()}
@@ -464,9 +480,9 @@ cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',end
 stageEl.addEventListener('pointerdown',e=>{if(e.target===stageEl){if(view==='edit'&&sel)select(null);if(view==='sheet'&&shSel){shSel=null;renderFt();drawSheet()}}});
 stageEl.addEventListener('scroll',()=>placeFt());
 cv.addEventListener('dblclick',e=>{const p=toMM(e),L=[...state.layers].reverse().find(l=>!l.hidden&&!l.lock&&hitTest(l,p));if(!L)return;if(L.t==='text'){sel=L.id;renderFt();inlineEdit(L)}else{select(L.id);openPanel('edit')}});
-function inlineEdit(L){const ta=$('#inl'),r=cv.getBoundingClientRect(),sr=stageEl.getBoundingClientRect(),S=edW(),SH=edH(),k=r.width/S;let cy=L.y;if(L.curve)cy=L.y+(L.curve==='top'?-L.r:L.r);
+function inlineEdit(L){const ta=$('#inl'),r=cv.getBoundingClientRect(),sr=stageEl.getBoundingClientRect(),S=edW(),SH=edH(),k=r.width/S/Z;let cy=L.y;if(L.curve)cy=L.y+(L.curve==='top'?-L.r:L.r);
   ta.value=L.text;Object.assign(ta.style,{fontFamily:`"${L.f}",sans-serif`,fontWeight:L.b?700:400,fontSize:Math.max(15,L.size*k*.9)+'px',color:'#222',width:Math.max(180,(L.curve?L.r*1.6:ext(L)[0]*2)*k+40)+'px'});ta.rows=Math.max(1,String(L.text).split('\n').length);ta.hidden=false;
-  const x=r.left-sr.left+stageEl.scrollLeft+(L.x+S/2)*k,y=r.top-sr.top+stageEl.scrollTop+(cy+SH/2)*k;ta.style.left=(x-ta.offsetWidth/2)+'px';ta.style.top=(y-ta.offsetHeight/2)+'px';ft.classList.add('hide');ta.focus();ta.select();
+  const x=(r.left-sr.left)/Z+stageEl.scrollLeft+(L.x+S/2)*k,y=(r.top-sr.top)/Z+stageEl.scrollTop+(cy+SH/2)*k;ta.style.left=(x-ta.offsetWidth/2)+'px';ta.style.top=(y-ta.offsetHeight/2)+'px';ft.classList.add('hide');ta.focus();ta.select();
   ta.oninput=()=>{L.text=ta.value;L._w=0;ta.rows=Math.max(1,ta.value.split('\n').length);drawEdit()};
   ta.onblur=()=>{ta.hidden=true;ft.classList.remove('hide');commit();renderDyn();renderFt();draw()};
   ta.onkeydown=ev=>{ev.stopPropagation();if(ev.key==='Escape')ta.blur()}}
@@ -531,7 +547,7 @@ function placeFt(){if(ft.hidden)return;let box,rot=false;
     if(L.t==='text'&&L.curve){const yc=L.y+(L.curve==='top'?-L.r:L.r);pts=[[L.x-L.r-L.size,yc-L.size],[L.x+L.r+L.size,yc+L.size]]}
     else{rot=!L.lock;const[hw,hh]=ext(L),a=(L.rot||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);pts=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([x,y])=>[L.x+x*c-y*s,L.y+x*s+y*c])}
     const xs=pts.map(p=>r.left+(p[0]+S/2)/S*r.width),ys=pts.map(p=>r.top+(p[1]+SH/2)/SH*r.height);box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}
-  const a=area.getBoundingClientRect(),w=ft.offsetWidth,h=ft.offsetHeight;let left=(box[0]+box[2])/2-a.left-w/2;left=Math.max(8,Math.min(a.width-w-8,left));let top=box[1]-a.top-h-(rot?44:14);if(top<8)top=Math.min(box[3]-a.top+14,stageEl.clientHeight-h-8);ft.style.left=left+'px';ft.style.top=Math.max(8,top)+'px'}
+  const a=area.getBoundingClientRect(),w=ft.offsetWidth,h=ft.offsetHeight,aw=a.width/Z;box=box.map((v,i)=>(v-(i%2?a.top:a.left))/Z);let left=(box[0]+box[2])/2-w/2;left=Math.max(8,Math.min(aw-w-8,left));let top=box[1]-h-(rot?44:14);if(top<8)top=Math.min(box[3]+14,stageEl.clientHeight-h-8);ft.style.left=left+'px';ft.style.top=Math.max(8,top)+'px'}
 ft.addEventListener('input',e=>{if(e.target.tagName!=='SELECT')applyField(e.target)});
 ft.addEventListener('change',e=>{const t=e.target;if(!t.dataset.k)return;if(t.tagName==='SELECT'){applyField(t);loadFont(t.value)}commit();renderDyn();renderLayers()});
 ft.addEventListener('click',e=>{const a=e.target.closest('[data-fa]');if(a)ftAct(a.dataset.fa)});
@@ -649,7 +665,17 @@ $('#nm').oninput=e=>{state.name=e.target.value};$('#nm').onchange=()=>{commit();
 function scaleDesign(d,f){d.layers.forEach(L=>{L.x*=f;L.y*=f;if(L.w){L.w*=f;L.h*=f}if(L.size)L.size*=f;if(L.r)L.r*=f;if(L.sw)L.sw*=f;if(L.ls)L.ls*=f;L._w=0})}
 $('#undo').onclick=()=>{if(hi>0){hi--;restore(hist[hi])}};
 $('#redo').onclick=()=>{if(hi<hist.length-1){hi++;restore(hist[hi])}};
-$('#zr').oninput=e=>{zoom=+e.target.value/100;$('#zv').textContent=e.target.value+'%';draw()};
+function setZoom(z,cx,cy){z=Math.max(.25,Math.min(4,z));const s=stageEl,r=s.getBoundingClientRect(),fx=cx==null?.5:Math.min(1,Math.max(0,(cx-r.left)/r.width)),fy=cy==null?.5:Math.min(1,Math.max(0,(cy-r.top)/r.height));const px=(s.scrollLeft+fx*s.clientWidth)/Math.max(1,s.scrollWidth),py=(s.scrollTop+fy*s.clientHeight)/Math.max(1,s.scrollHeight);zoom=z;$('#zr').value=Math.round(z*100);$('#zv').textContent=Math.round(z*100)+'%';draw();s.scrollLeft=px*s.scrollWidth-fx*s.clientWidth;s.scrollTop=py*s.scrollHeight-fy*s.clientHeight}
+$('#zr').oninput=e=>setZoom(+e.target.value/100);
+$('#zin').onclick=()=>setZoom(zoom*1.25);$('#zout').onclick=()=>setZoom(zoom/1.25);$('#zfit').onclick=()=>setZoom(1);
+stageEl.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(zoom*(e.deltaY<0?1.1:1/1.1),e.clientX,e.clientY)}},{passive:false});
+let pan=null,spaceDown=false;
+function startPan(e){pan={x:e.clientX,y:e.clientY,sl:stageEl.scrollLeft,st:stageEl.scrollTop,id:e.pointerId};stageEl.classList.add('panning');try{stageEl.setPointerCapture(e.pointerId)}catch(er){}}
+stageEl.addEventListener('pointerdown',e=>{if(e.button===1||(spaceDown&&e.target!==stageEl)){e.preventDefault();e.stopPropagation();startPan(e)}else if(e.target===stageEl&&(stageEl.scrollWidth>stageEl.clientWidth+2||stageEl.scrollHeight>stageEl.clientHeight+2))startPan(e)},true);
+stageEl.addEventListener('pointermove',e=>{if(!pan)return;stageEl.scrollLeft=pan.sl-(e.clientX-pan.x);stageEl.scrollTop=pan.st-(e.clientY-pan.y)});
+const endPan=()=>{if(pan){pan=null;stageEl.classList.remove('panning')}};stageEl.addEventListener('pointerup',endPan);stageEl.addEventListener('pointercancel',endPan);
+window.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const mod=e.ctrlKey||e.metaKey;if(e.code==='Space'&&!spaceDown){spaceDown=true;stageEl.classList.add('spacepan');e.preventDefault()}if(mod&&(e.key==='='||e.key==='+')){e.preventDefault();setZoom(zoom*1.25)}if(mod&&e.key==='-'){e.preventDefault();setZoom(zoom/1.25)}if(mod&&e.key==='0'){e.preventDefault();setZoom(1)}},true);
+window.addEventListener('keyup',e=>{if(e.code==='Space'){spaceDown=false;stageEl.classList.remove('spacepan')}});
 $('#guides').onchange=e=>{showGuides=e.target.checked;draw()};
 $('#toPrint').onclick=()=>setView(view==='edit'?'sheet':'edit');
 
@@ -761,7 +787,7 @@ function trim(c){const x=c.getContext('2d'),{width:W,height:H}=c,d=x.getImageDat
 
 /* ---------- arquivos ---------- */
 const cap={};
-const getCap=n=>(n==='sample'&&!window.claude)?Promise.resolve(apiKey()?apiSampler(apiKey()):null):cap[n]||(cap[n]=(window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null)).catch(()=>null));
+const getCap=n=>(n==='sample'&&!window.claude)?sampleOutside():cap[n]||(cap[n]=(window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null)).catch(()=>null));
 const slug=s=>(s||'botton').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'botton';
 async function saveFile(name,blob,kind){if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('Arquivo salvo: '+name);return}const d=await getCap('downloads');if(d){try{await d.save({filename:name,data:blob});toast('Arquivo pronto: '+name);return}catch(e){if(/declin|cancel|abort|denied/i.test((e&&(e.code||e.message))||'')){toast('Download cancelado.');return}}}fallback(name,blob,kind)}
 function fallback(name,blob,kind){const url=URL.createObjectURL(blob);if(kind==='json'){blob.text().then(t=>modal(`<h3>Salvar projeto</h3><p class="note">O download direto não está disponível aqui. Copie o conteúdo e cole num arquivo chamado <b>${esc(name)}</b>.</p><textarea readonly style="width:100%;height:200px;font-size:12px" id="fbt">${esc(t)}</textarea><div class="mrow"><button class="btn" data-close>Fechar</button><button class="btn pri" id="fbc">Copiar</button></div>`,()=>{$('#fbc').onclick=async()=>{try{await navigator.clipboard.writeText(t);toast('Copiado.')}catch(e){$('#fbt').select();toast('Selecionado — use Ctrl+C.')}}}));return}
@@ -802,7 +828,7 @@ function renderPrint(){const fs=$('#shfillsel'),v=fs.value;fs.innerHTML=col.map(
 $('#prlist').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b)addToSheet(col[b.dataset.add].d.id)});
 $('#prlist').addEventListener('change',e=>{const i=e.target.dataset.q;if(i==null)return;col[i].q=Math.max(0,parseInt(e.target.value)||0);persist()});
 function drawItem(x,it,d,art,o){const g=G(d);x.save();x.translate(it.x,it.y);if(it.r)x.rotate(Math.PI/2);x.drawImage(art,-g.OW/2,-g.OH/2,g.OW,g.OH);if(o){if(o.bad){shapeP(x,g,g.out);x.fillStyle='rgba(208,42,74,.35)';x.fill()}shapeP(x,g,g.cat==='p'?0:g.out);x.lineWidth=o.lw||(o.on?.9:.3);x.strokeStyle=o.bad?'#d02a4a':o.on?'#e8336e':'#9a9a9a';x.stroke()}x.restore()}
-function drawSheet(){const pg=sheets[shp]||(sheets[shp]={items:[]});pg.items=pg.items.filter(it=>dOf(it.d));const dpr=devicePixelRatio||1,bw=Math.max(200,stageEl.clientWidth-64),bh=Math.max(300,stageEl.clientHeight-64);let h=bh,w=h*A4.W/A4.H;if(w>bw){w=bw;h=w*A4.H/A4.W}w*=zoom;h*=zoom;
+function drawSheet(){const pg=sheets[shp]||(sheets[shp]={items:[]});pg.items=pg.items.filter(it=>dOf(it.d));const dpr=(devicePixelRatio||1)*Z,bw=Math.max(200,stageEl.clientWidth-64),bh=Math.max(300,stageEl.clientHeight-64);let h=bh,w=h*A4.W/A4.H;if(w>bw){w=bw;h=w*A4.H/A4.W}w*=zoom;h*=zoom;
   sc.style.width=w+'px';sc.style.height=h+'px';const W=Math.round(w*dpr),H=Math.round(h*dpr);if(sc.width!==W||sc.height!==H){sc.width=W;sc.height=H}
   const x=sc.getContext('2d'),k=W/A4.W,m=shCfg.m,dp=Math.ceil(k*2)/2;x.setTransform(1,0,0,1,0,0);x.fillStyle='#fff';x.fillRect(0,0,W,H);x.scale(k,k);
   x.setLineDash([2,1.5]);x.lineWidth=.35;x.strokeStyle='#c9bfd0';x.strokeRect(m,m,A4.W-2*m,A4.H-2*m);x.setLineDash([]);
@@ -852,15 +878,15 @@ $('#shpng').onclick=exportSheetPng;$('#shpdf').onclick=exportPdf;
 let aiStyle='kawaii fofo, olhos grandes brilhantes, bochechas rosadas';
 $('#aistyle').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;aiStyle=b.dataset.st;$$('#aistyle .chip').forEach(x=>x.classList.toggle('on',x===b))};
 const aimsg=t=>$('#aimsg').textContent=t;
-const aiErr=e=>aimsg(e&&e.code==='rate_limited'?'Muitos pedidos seguidos — espere um minuto e tente de novo.':e&&e.code==='not_granted'?'A permissão para usar a IA não foi concedida.':'Não consegui agora. Tente descrever de outro jeito.');
+const aiErr=e=>aimsg(e&&e.code==='senha'?'Senha do app incorreta ou não informada. Coloque em Ajuda › IA no app instalado.':e&&e.code==='sem_chave'?'A chave da API ainda não foi guardada no Cloudflare.':e&&e.code==='rate_limited'?'Muitos pedidos seguidos — espere um minuto e tente de novo.':e&&e.code==='not_granted'?'A permissão para usar a IA não foi concedida.':'Não consegui agora. Tente descrever de outro jeito.');
 function cleanSvg(s){const doc=new DOMParser().parseFromString(s,'image/svg+xml'),root=doc.documentElement;if(root.nodeName!=='svg')throw 0;root.querySelectorAll('script,foreignObject,image,iframe').forEach(n=>n.remove());root.querySelectorAll('*').forEach(n=>[...n.attributes].forEach(a=>{if(/^on/i.test(a.name)||(/href$/i.test(a.name)&&!a.value.startsWith('#')))n.removeAttribute(a.name)}));if(!root.getAttribute('viewBox'))root.setAttribute('viewBox','0 0 512 512');root.setAttribute('width','1200');root.setAttribute('height','1200');root.setAttribute('xmlns','http://www.w3.org/2000/svg');return new XMLSerializer().serializeToString(root)}
 function svgToPng(svg){return new Promise(res=>{const src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=1200;c.getContext('2d').drawImage(im,0,0,1200,1200);res(c.toDataURL('image/png'))}catch(e){res(src)}};im.onerror=()=>res(null);im.src=src})}
-$('#aigo').onclick=async()=>{const desc=$('#aitxt').value.trim();if(!desc){aimsg('Descreva o desenho primeiro.');$('#aitxt').focus();return}const s=await getCap('sample');if(!s){aimsg((window.claude?'A IA não respondeu agora. Tente de novo.':'Para usar a IA no app instalado, conecte sua chave em Ajuda.'));return}
+$('#aigo').onclick=async()=>{const desc=$('#aitxt').value.trim();if(!desc){aimsg('Descreva o desenho primeiro.');$('#aitxt').focus();return}const s=await getCap('sample');if(!s){aimsg((window.claude?'A IA não respondeu agora. Tente de novo.':'IA desligada neste app: guarde a chave no Cloudflare ou veja Ajuda › IA no app instalado.'));return}
   const btn=$('#aigo');btn.disabled=true;aimsg('Desenhando…');
   try{const r=await s(`Você é ilustrador de bottons (broches redondos) para uma papelaria infantil. Crie UMA ilustração em SVG de: "${desc}". Estilo: ${aiStyle}. Regras obrigatórias: viewBox="0 0 512 512"; fundo transparente (nada de retângulo ou círculo de fundo); personagem/objeto centralizado cabendo num círculo de raio 200 no centro; formas simples com cores vivas e contorno escuro arredondado (#2a1838, stroke-linejoin round); sem texto, sem <image>, sem fontes, sem filtros, sem scripts; no máximo 70 elementos. Responda somente com o código <svg>…</svg>, sem explicações.`,{modelTier:'default',onText:({text})=>aimsg(text.length>40?`Desenhando… ${Math.min(99,Math.round(text.length/60))}%`:'Pensando…')});
     const m=(r.text||'').match(/<svg[\s\S]*<\/svg>/i);if(!m)throw{};const png=await svgToPng(cleanSvg(m[0]));if(!png)throw{};placeImage(png,1,'IA · '+desc.slice(0,24),'safe',true);aimsg('Pronto! A arte entrou no botton e ficou salva em Uploads.')}
   catch(e){aiErr(e)}finally{btn.disabled=false}};
-$('#aifr').onclick=async()=>{const desc=$('#aitxt').value.trim()||state.name||'bottons fofos';const s=await getCap('sample');if(!s){aimsg((window.claude?'A IA não respondeu agora. Tente de novo.':'Para usar a IA no app instalado, conecte sua chave em Ajuda.'));return}
+$('#aifr').onclick=async()=>{const desc=$('#aitxt').value.trim()||state.name||'bottons fofos';const s=await getCap('sample');if(!s){aimsg((window.claude?'A IA não respondeu agora. Tente de novo.':'IA desligada neste app: guarde a chave no Cloudflare ou veja Ajuda › IA no app instalado.'));return}
   const btn=$('#aifr');btn.disabled=true;aimsg('Pensando em frases…');
   try{const v=await s.json(`Sugira 8 frases curtas (no máximo 4 palavras cada), em português do Brasil, divertidas e apropriadas para crianças, para estampar bottons sobre: "${desc}". Responda em JSON no formato {"frases":["..."]}.`,{modelTier:'quick'});const fr=(v&&Array.isArray(v.frases)?v.frases:[]).filter(x=>typeof x==='string').slice(0,10);
     $('#aichips').innerHTML=fr.map(f=>`<button class="chip" data-fr="${esc(f)}">${esc(f)}</button>`).join('');aimsg(fr.length?'Toque numa frase para colocar no botton.':'Sem sugestões agora — tente outro tema.')}catch(e){aiErr(e)}finally{btn.disabled=false}};
@@ -889,7 +915,7 @@ Return ONLY JSON, no commentary, in this shape:
  "texts":[{"text":"exact text, \\n between lines","box":[x0,y0,x1,y1],"cx":0,"cy":0,"fontSize":0,"font":"","bold":true,"color":"#rrggbb","stroke":"#rrggbb or null","strokeWidth":0,"curve":"none|top|bottom","radius":0,"rotation":0}],
  "elements":[{"name":"nome curto em português","box":[x0,y0,x1,y1]}]}
 Rules: list EVERY visible text exactly as written (keep accents and capitalisation); one entry per text block (lines of the same block go together with \\n). box = tight bounding box of the letters including outline. fontSize = pixel height of ONE line (top of the tallest letter to the bottom of descenders). font = the closest match from this list only: ${FONTS.join(', ')}. strokeWidth = outline thickness in px (0 if none). Text that follows the circle edge: curve "top" (along the top arc) or "bottom" (along the bottom arc, read left to right), and radius = distance in px from the circle centre to the middle of the letters. rotation = clockwise degrees for straight but tilted text. elements = every distinct non-text visual object (character, animal, illustration, icon, photo, sticker, star, heart, decoration) with a tight box; never include the background itself or the texts; at most 25. background = the main fill behind everything.`;
-async function runImport(){if(!impSrc)return;const msg=t=>{$('#impmsg').textContent=t},btn=$('#impgo');const s=await getCap('sample');if(!s){msg((window.claude?'A IA não respondeu agora. Tente de novo.':'Para usar a IA no app instalado, conecte sua chave em Ajuda.'));return}
+async function runImport(){if(!impSrc)return;const msg=t=>{$('#impmsg').textContent=t},btn=$('#impgo');const s=await getCap('sample');if(!s){msg((window.claude?'A IA não respondeu agora. Tente de novo.':'IA desligada neste app: guarde a chave no Cloudflare ou veja Ajuda › IA no app instalado.'));return}
   let lim=null;try{lim=s.limits?await s.limits():null}catch(e){}if(!lim||!lim.images){msg('A leitura de imagens pela IA não está disponível aqui.');return}
   btn.disabled=true;
   try{msg('Preparando a imagem…');const im=await loadIm(impSrc);const W0=im.naturalWidth,H0=im.naturalHeight,ws=Math.min(1,1200/Math.max(W0,H0)),W=Math.max(8,Math.round(W0*ws)),H=Math.max(8,Math.round(H0*ws));
@@ -904,7 +930,7 @@ async function runImport(){if(!impSrc)return;const msg=t=>{$('#impmsg').textCont
     if(view==='sheet')setView('edit');col.push({d,q:1});loadPage(d.id);
     const nt=d.layers.filter(l=>l.t==='text').length,ne=d.layers.length-nt-1;
     msg(`Pronto! ${nt} ${nt===1?'texto editável':'textos editáveis'}${impMode==='sep'?` e ${ne} ${ne===1?'elemento separado':'elementos separados'}`:''}. Ficou na página ${col.length}.`);toast('Imagem transformada em botton editável.')}
-  catch(e){msg(e&&e.code==='rate_limited'?'Muitos pedidos seguidos — espere um minuto e tente de novo.':e&&e.code==='not_granted'?'A permissão para a IA ler imagens não foi concedida.':'Não consegui ler esta imagem. Tente uma mais nítida, com o botton inteiro aparecendo.')}
+  catch(e){msg(e&&e.code==='senha'?'Senha do app incorreta ou não informada. Coloque em Ajuda › IA no app instalado.':e&&e.code==='sem_chave'?'A chave da API ainda não foi guardada no Cloudflare.':e&&e.code==='rate_limited'?'Muitos pedidos seguidos — espere um minuto e tente de novo.':e&&e.code==='not_granted'?'A permissão para a IA ler imagens não foi concedida.':'Não consegui ler esta imagem. Tente uma mais nítida, com o botton inteiro aparecendo.')}
   finally{btn.disabled=false}}
 $('#impgo').onclick=runImport;
 async function buildImport(v,wc,f){const W=wc.width,H=wc.height,orig=wc.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H);
@@ -967,16 +993,24 @@ if(!window.claude&&'serviceWorker' in navigator&&/^https:|^http:\/\/(localhost|1
 /* IA fora do Claude: chave da API (opcional) */
 const KEYK='estudio-edicao-apikey';
 const apiKey=()=>{try{return localStorage.getItem(KEYK)||''}catch(e){return''}};
-function apiSampler(key){const call=async(prompt,opts={})=>{const content=[];for(const b of (opts.images||[])){const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(b)});content.push({type:'image',source:{type:'base64',media_type:b.type||'image/jpeg',data:b64}})}content.push({type:'text',text:typeof prompt==='string'?prompt:prompt.map(m=>m.content).join('\n')});
-  let res;try{res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content}]})})}catch(e){const er=new Error('net');er.code='net';throw er}
-  if(!res.ok){const er=new Error('api');er.code=res.status===429?'rate_limited':(res.status===401||res.status===403)?'not_granted':'api';throw er}
+function apiSampler(key){const proxy=!key;const call=async(prompt,opts={})=>{const content=[];for(const b of (opts.images||[])){const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(b)});content.push({type:'image',source:{type:'base64',media_type:b.type||'image/jpeg',data:b64}})}content.push({type:'text',text:typeof prompt==='string'?prompt:prompt.map(m=>m.content).join('\n')});
+  let res;try{res=proxy?await fetch('api/ia',{method:'POST',headers:{'content-type':'application/json','x-app-senha':appSenha()},body:JSON.stringify({max_tokens:8000,messages:[{role:'user',content}]})}):await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content}]})})}catch(e){const er=new Error('net');er.code='net';throw er}
+  if(!res.ok){const er=new Error('api');er.code=res.status===429?'rate_limited':(proxy&&res.status===401)?'senha':(res.status===401||res.status===403)?'not_granted':res.status===503?'sem_chave':'api';throw er}
   const j=await res.json(),text=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');if(opts.onText)opts.onText({text,delta:text});return{text,truncated:j.stop_reason==='max_tokens'}};
   call.json=async(p,o)=>{const r=await call(p+'\nResponda apenas com o JSON.',o),t=r.text,a=t.indexOf('{'),b=t.lastIndexOf('}');return JSON.parse(t.slice(a,b+1))};call.limits=async()=>({images:true});return call}
-function syncKeyUI(){const k=apiKey();$('#apistat').textContent=window.claude?'Você está usando dentro do Claude: a IA já funciona sem chave.':k?'Chave conectada neste aparelho.':'Nenhuma chave conectada: as funções de IA ficam desligadas no app instalado.'}
+const SENK='estudio-edicao-senha';const appSenha=()=>{try{return localStorage.getItem(SENK)||''}catch(e){return''}};
+let proxyOk=null;
+async function proxyStatus(){if(proxyOk!==null)return proxyOk;try{const r=await fetch('api/ia/status',{cache:'no-store'});const j=r.ok?await r.json():null;proxyOk=j&&j.ok?j:false}catch(e){proxyOk=false}return proxyOk}
+async function sampleOutside(){if(apiKey())return apiSampler(apiKey());const st=await proxyStatus();return st?apiSampler(null):null}
+async function syncKeyUI(){if(window.claude){$('#apistat').textContent='Você está usando dentro do Claude: a IA já funciona sem chave.';return}const k=apiKey(),st=await proxyStatus();$('#apistat').textContent=k?'Chave conectada neste aparelho.':st?('IA ativa pelo servidor (chave guardada no Cloudflare).'+(st.senha?(appSenha()?' Senha do app salva.':' Falta digitar a senha do app abaixo.'):'')):'IA desligada: guarde a chave no Cloudflare (veja o README) ou cole uma chave abaixo.';$('#senhabox').hidden=!st||!st.senha}
+$('#senhasave').onclick=()=>{const v=$('#appsenha').value.trim();try{localStorage.setItem(SENK,v)}catch(e){}$('#appsenha').value='';syncKeyUI();toast('Senha salva neste aparelho.')};
 $('#apisave').onclick=()=>{const v=$('#apikey').value.trim();if(!/^sk-ant-/.test(v)){toast('A chave começa com sk-ant-');return}try{localStorage.setItem(KEYK,v)}catch(e){}$('#apikey').value='';syncKeyUI();toast('Chave salva neste aparelho.')};
 $('#apidel').onclick=()=>{try{localStorage.removeItem(KEYK)}catch(e){}syncKeyUI();toast('Chave removida.')};
 syncKeyUI();
 
+$('#uiz').onclick=e=>{const b=e.target.closest('[data-z]');if(!b)return;try{localStorage.setItem('estudio-ui',b.dataset.z)}catch(er){}uiScale();requestAnimationFrame(draw)};
+let rzT=0;window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{const z0=Z;uiScale();if(Z!==z0)draw()},120)});
+uiScale();
 /* ---------- util e início ---------- */
 let tt=0;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2600)}
 function loadFont(f){document.fonts.load(`700 40px "${f}"`).then(()=>{state.layers.forEach(l=>l._w=0);draw();thumbsSoon()}).catch(()=>{})}
