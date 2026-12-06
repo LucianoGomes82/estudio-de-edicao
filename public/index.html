@@ -456,6 +456,7 @@ function drawEdit(){const dpr=(devicePixelRatio||1)*Z,EW=edW(),EH=edH();let k0=M
 function handles(L){if(L.t==='text'&&L.curve)return{radius:[L.x+L.r,L.y]};const[hw,hh]=ext(L),a=(L.rot||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),tf=(x,y)=>[L.x+x*c-y*s,L.y+x*s+y*c];return{scale:tf(hw,hh),rot:tf(0,-hh-HR())}}
 function drawSel(ctx,k,px,py,dpr){ctx.save();ctx.translate(px/2,py/2);ctx.scale(k,k);const S=edS();
   if(guideX||guideY){ctx.strokeStyle='#e8336e';ctx.lineWidth=1.2*dpr/k;ctx.beginPath();if(guideX){ctx.moveTo(0,-S/2);ctx.lineTo(0,S/2)}if(guideY){ctx.moveTo(-S/2,0);ctx.lineTo(S/2,0)}ctx.stroke()}
+  if(snapOff!==null){shapeP(ctx,G(state),snapOff);ctx.strokeStyle='#e8336e';ctx.lineWidth=3.5*dpr/k;ctx.setLineDash([]);ctx.stroke()}
   const L=cur();if(!L||L.hidden){ctx.restore();return}
   ctx.lineWidth=1.5*dpr/k;ctx.strokeStyle='#e8336e';ctx.setLineDash([5*dpr/k,4*dpr/k]);
   const knob=(x,y,c)=>{ctx.setLineDash([]);ctx.beginPath();ctx.arc(x,y,8*dpr/k,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=3*dpr/k;ctx.strokeStyle=c;ctx.stroke()};
@@ -464,18 +465,18 @@ function drawSel(ctx,k,px,py,dpr){ctx.save();ctx.translate(px/2,py/2);ctx.scale(
   ctx.restore()}
 function toMM(e){const r=cv.getBoundingClientRect(),SW=edW(),SH=edH();return[(e.clientX-r.left)/r.width*SW-SW/2,(e.clientY-r.top)/r.height*SH-SH/2]}
 function hitTest(L,p){const dx=p[0]-L.x,dy=p[1]-L.y;if(L.t==='text'&&L.curve){const d=Math.hypot(dx,dy);return Math.abs(d-L.r)<L.size*.75&&(L.curve==='top'?dy<L.size:dy>-L.size)}const a=-(L.rot||0)*Math.PI/180,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a),[hw,hh]=ext(L);if(L.t==='shape'&&(L.k==='ring'||(L.nofill&&L.k==='circle'))){const e=Math.hypot(lx/hw,ly/hh);return Math.abs(e-1)<Math.max(.08,(L.sw+1.5)/Math.min(hw,hh))}return Math.abs(lx)<=hw&&Math.abs(ly)<=hh}
-let drag=null;
+let drag=null,snapOff=null;
 cv.addEventListener('pointerdown',e=>{const p=toMM(e),L=cur();
   if(L&&!L.lock&&!L.hidden){for(const[m,h]of Object.entries(handles(L))){if(Math.hypot(p[0]-h[0],p[1]-h[1])<16*pxmm()){drag={m,L,p0:p,o:JSON.parse(JSON.stringify(L))};cv.setPointerCapture(e.pointerId);return}}}
   const hit=[...state.layers].reverse().find(l=>!l.hidden&&!l.lock&&hitTest(l,p));
   if(hit){if(hit.id!==sel)select(hit.id);drag={m:'move',L:hit,p0:p,o:{x:hit.x,y:hit.y}};cv.setPointerCapture(e.pointerId)}else if(sel)select(null)});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const p=toMM(e),{L,o,p0}=drag;if(!drag.moved){drag.moved=true;ft.classList.add('hide')}
   if(drag.m==='move'){let nx=o.x+p[0]-p0[0],ny=o.y+p[1]-p0[1];const sn=6*pxmm();guideX=Math.abs(nx)<sn;guideY=Math.abs(ny)<sn;if(guideX)nx=0;if(guideY)ny=0;L.x=nx;L.y=ny}
-  else if(drag.m==='scale'){const f=Math.max(.05,Math.hypot(p[0]-o.x,p[1]-o.y)/Math.max(.1,Math.hypot(p0[0]-o.x,p0[1]-o.y)));if(L.t==='text'){L.size=o.size*f;L.sw=o.sw*f;L._w=0}else{L.w=o.w*f;L.h=o.h*f;if(o.ls)L.ls=o.ls*f}}
+  else if(drag.m==='scale'){const f=Math.max(.05,Math.hypot(p[0]-o.x,p[1]-o.y)/Math.max(.1,Math.hypot(p0[0]-o.x,p0[1]-o.y)));if(L.t==='text'){L.size=o.size*f;L.sw=o.sw*f;L._w=0}else{L.w=o.w*f;L.h=o.h*f;if(o.ls)L.ls=o.ls*f;snapOff=null;if(L.t==='img'&&!e.shiftKey){const g=G(state);for(const[T,TH,off]of[[g.OW,g.OH,g.out],[g.w,g.h,0]]){const k=Math.abs(L.w-T)/T<.03?T/L.w:Math.abs(L.h-TH)/TH<.03?TH/L.h:0;if(k){L.w*=k;L.h*=k;snapOff=off;break}}}}}
   else if(drag.m==='rot'){let a=Math.atan2(p[1]-o.y,p[0]-o.x)*180/Math.PI+90;if(a>180)a-=360;const s=Math.round(a/15)*15;if(!e.shiftKey&&Math.abs(a-s)<4)a=s;L.rot=Math.round(a)}
   else if(drag.m==='radius'){L.r=Math.max(2,Math.hypot(p[0]-o.x,p[1]-o.y))}
   drawEdit()});
-const endDrag=()=>{guideX=guideY=false;ft.classList.remove('hide');if(drag&&drag.moved){commit();renderDyn();renderFt()}drag=null;draw()};
+const endDrag=()=>{guideX=guideY=false;snapOff=null;ft.classList.remove('hide');if(drag&&drag.moved){commit();renderDyn();renderFt()}drag=null;draw()};
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 stageEl.addEventListener('pointerdown',e=>{if(e.target===stageEl){if(view==='edit'&&sel)select(null);if(view==='sheet'&&shSel){shSel=null;renderFt();drawSheet()}}});
 stageEl.addEventListener('scroll',()=>placeFt());
@@ -536,7 +537,7 @@ function renderFt(){let h='';
   if(view==='sheet'){const it=shSel&&sheets[shp].items.find(i=>i.id===shSel);if(!it){ft.hidden=true;return}h=`<button data-fa="shedit">Editar arte</button><button data-fa="shrot" title="Girar 90° (R)">Girar</button><span class="vs"></span><button data-fa="shdup" title="Duplicar" aria-label="Duplicar">${I.dup}</button><button data-fa="shdel" title="Apagar" aria-label="Apagar">${I.trash}</button>`}
   else{const L=cur();if(!L){ft.hidden=true;return}
     if(L.t==='text')h=`<select data-k="f" aria-label="Fonte">${FONTS.map(f=>`<option${f===L.f?' selected':''} style="font-family:'${f}'">${f}</option>`).join('')}</select><button data-fa="fs-" aria-label="Diminuir texto">−</button><input type="number" data-k="size" data-n step="0.5" min="1" value="${r1(L.size)}" aria-label="Tamanho do texto em mm"><button data-fa="fs+" aria-label="Aumentar texto">+</button><label class="cw" title="Cor do texto"><input type="color" data-k="c" value="${esc(L.c)}" aria-label="Cor do texto"></label><button data-fa="bold" class="${L.b?'on':''}" style="font-weight:900;font-size:15px" aria-label="Negrito">B</button><button data-fa="curve" title="Alternar reto / arco">${L.curve==='top'?'Arco em cima':L.curve==='bottom'?'Arco embaixo':'Texto reto'}</button><button data-fa="edit">Editar</button>`;
-    else if(L.t==='img')h=`<button data-fa="edit">Editar</button><button data-fa="replace">Substituir</button><button data-fa="white">Remover fundo</button><button data-fa="cover">Preencher</button><button data-fa="flip">Espelhar</button>`;
+    else if(L.t==='img')h=`<button data-fa="fitcut" title="Tira a margem em volta da arte e encaixa no botton" class="on">Encaixar no botton</button><button data-fa="edit">Editar</button><button data-fa="replace">Substituir</button><button data-fa="white">Remover fundo</button><button data-fa="cover">Preencher</button><button data-fa="flip">Espelhar</button>`;
     else if(L.t==='shape')h=`<label class="cw" title="Cor"><input type="color" data-k="fill" value="${esc(L.fill)}" aria-label="Cor de preenchimento"></label><label class="cw ring" title="Borda"><input type="color" data-k="stroke" value="${esc(L.stroke)}" aria-label="Cor da borda"></label><button data-fa="edit">Editar</button>`;
     else h=`<button data-fa="edit">Editar</button>`;
     h+=`<span class="vs"></span><button data-fa="pos">Posição</button><button data-fa="dup" title="Duplicar (Ctrl+D)" aria-label="Duplicar">${I.dup}</button><button data-fa="lock" title="${L.lock?'Destravar':'Travar'}" aria-label="${L.lock?'Destravar':'Travar'}">${L.lock?I.lock:I.unlock}</button><button data-fa="del" title="Apagar" aria-label="Apagar">${I.trash}</button>`}
@@ -570,7 +571,7 @@ const chk=(k,l,v)=>`<label class="fld row"><span>${l}</span><input type="checkbo
 const fontOpts=FONTS.map(f=>[f,f]);
 function renderProps(){const L=cur(),P=$('#props');if(!L){P.innerHTML='<p class="note">Toque num elemento do botton para editar aqui.</p>';return}
   const F=G(state).F*1.2;let h='';
-  if(L.t==='img')h=`<div class="grid2" style="margin-bottom:12px"><button class="btn sm" data-act="cover">Preencher botton</button><button class="btn sm" data-act="safe">Caber na área segura</button><button class="btn sm" data-act="flip">Espelhar</button><button class="btn sm" data-act="white">Remover fundo branco</button></div>`+rng('iw','Tamanho',4,F*3,.5,r1(L.w),' mm')+rng('br','Brilho',0,200,1,L.br??100,'%')+rng('ct','Contraste',0,200,1,L.ct??100,'%')+rng('sat','Saturação',0,200,1,L.sat??100,'%');
+  if(L.t==='img')h=`<p class="note">Arte redonda com margem branca? “Encaixar” tira a margem e alinha o círculo da arte com o do botton.</p><div class="grid2" style="margin-bottom:8px"><button class="btn sm pri" data-act="fitcut">Encaixar até o corte</button><button class="btn sm" data-act="fitface">Encaixar na frente</button></div><div class="grid2" style="margin-bottom:12px"><button class="btn sm" data-act="cover">Preencher botton</button><button class="btn sm" data-act="safe">Caber na área segura</button><button class="btn sm" data-act="flip">Espelhar</button><button class="btn sm" data-act="white">Remover fundo branco</button></div>`+rng('iw','Tamanho',4,F*3,.5,r1(L.w),' mm')+rng('br','Brilho',0,200,1,L.br??100,'%')+rng('ct','Contraste',0,200,1,L.ct??100,'%')+rng('sat','Saturação',0,200,1,L.sat??100,'%');
   else if(L.t==='text')h=`<label class="fld"><span>Texto</span><textarea data-k="text">${esc(L.text)}</textarea></label>`+sl('f','Fonte',fontOpts,L.f)+sl('curve','Formato',[['','Reto'],['top','Arco em cima'],['bottom','Arco embaixo']],L.curve||'')+rng('size','Tamanho',1.5,F*.6,.1,r1(L.size),' mm')+(L.curve?rng('r','Raio do arco',2,F*.8,.1,r1(L.r),' mm'):'')+rng('sp','Espaçamento entre letras',0,3,.05,L.sp||0)+`<div class="grid2">${clr('c','Cor',L.c)}${chk('b','Negrito',L.b)}</div>${clr('sc','Cor do contorno',L.sc)}`+rng('sw','Espessura do contorno',0,2,.05,r1(L.sw||0),' mm');
   else if(L.t==='shape')h=sl('k','Forma',Object.entries(SHN),L.k)+rng('w','Largura',2,F*1.5,.5,r1(L.w),' mm')+rng('h','Altura',2,F*1.5,.5,r1(L.h),' mm')+`<div class="grid2">${clr('fill','Preenchimento',L.fill)}${chk('nofill','Vazado',L.nofill)}</div>${clr('stroke','Borda',L.stroke)}`+rng('sw','Espessura da borda',0,4,.05,r1(L.sw||0),' mm')+`<label class="fld"><span>Texto no selo</span><input type="text" data-k="label" value="${esc(L.label||'')}" placeholder="opcional"></label>`+(L.label?sl('lf','Fonte do selo',fontOpts,L.lf||'Fredoka')+clr('lc','Cor do texto',L.lc||'#ffffff'):'');
   else if(L.t==='qr')h=`<label class="fld"><span>Conteúdo</span><input type="text" data-k="data" value="${esc(L.data)}"></label>`+rng('w','Tamanho',8,F,.5,r1(L.w),' mm')+`<div class="grid2">${clr('fg','Cor',L.fg)}${clr('bgc','Fundo',L.bgc)}</div>`;
@@ -592,6 +593,7 @@ function doAct(a){const L=cur();if(!L)return;const i=state.layers.indexOf(L),g=G
   else if(a==='front'){state.layers.splice(i,1);state.layers.push(L)}
   else if(a==='back'){state.layers.splice(i,1);state.layers.unshift(L)}
   else if(a==='del'){state.layers.splice(i,1);sel=null}
+  else if(a==='fitcut'||a==='fitface'){L.img=trimImg(L.img);const dm=imgDim(L.img),ar=dm[0]/dm[1],g=G(state),BW=a==='fitcut'?g.OW:g.w,BH=a==='fitcut'?g.OH:g.h;let w,h2;if(ar>=BW/BH){h2=BH;w=BH*ar}else{w=BW;h2=BW/ar}L.w=w;L.h=h2;L.x=0;L.y=0;L.rot=0;toast(a==='fitcut'?'Arte encaixada até a linha de corte.':'Arte encaixada na frente do botton.')}
   else if(a==='cover'||a==='safe'){const[w,h2]=fitImg(L.w/L.h,a);L.w=w;L.h=h2;L.x=0;L.y=0;L.rot=0}
   else if(a==='flip')L.fx=!L.fx;
   else if(a==='white'){removeWhite(L);return}
@@ -629,7 +631,18 @@ $('#seals').onclick=e=>{const b=e.target.closest('[data-seal]');if(!b)return;con
 $('#qradd').onclick=()=>{const v=$('#qrtxt').value.trim();if(!v){toast('Digite um link ou texto para o QR.');return}const s=Math.min(EF()*.55,30);addLayer({t:'qr',data:v,w:s,h:s,fg:'#2a1838',bgc:'#ffffff'})};
 
 /* ---------- uploads ---------- */
-function placeImg(id,ar,name,fit,at){fit=fit||(state.layers.some(l=>l.t==='img')?'safe':'cover');let[w,h]=fitImg(ar,fit==='cover'?'cover':'safe');if(fit!=='cover'){w*=.8;h*=.8}const L=addLayer({t:'img',img:id,w,h,name:(name||'Imagem').replace(/\.[^.]+$/,'').slice(0,30),br:100,ct:100,sat:100});if(at){L.x=at[0];L.y=at[1];commit();draw()}return L}
+function trimImg(id){const rec=imgs[id],im=rec&&rec.el;if(!im||!im.naturalWidth)return id;if(rec.trim)return rec.trim;
+  const W=im.naturalWidth,H=im.naturalHeight,s=Math.min(1,400/Math.max(W,H)),w=Math.max(1,Math.round(W*s)),hh=Math.max(1,Math.round(H*s)),c=document.createElement('canvas');c.width=w;c.height=hh;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,hh);let d;try{d=x.getImageData(0,0,w,hh).data}catch(e){return id}
+  const cs=[[0,0],[w-1,0],[0,hh-1],[w-1,hh-1]].map(([a,b])=>{const q=(b*w+a)*4;return[d[q],d[q+1],d[q+2],d[q+3]]}),tr=cs.every(k=>k[3]<20),ref=[0,1,2].map(i=>cs.reduce((t,k)=>t+k[i],0)/4);
+  const done=v=>{rec.trim=v;return v};
+  if(!tr&&cs.some(k=>k[3]<20||[0,1,2].some(i=>Math.abs(k[i]-ref[i])>30)))return done(id);
+  const bg=q=>d[q+3]<20||(!tr&&Math.abs(d[q]-ref[0])<30&&Math.abs(d[q+1]-ref[1])<30&&Math.abs(d[q+2]-ref[2])<30);
+  let x0=w,y0=hh,x1=-1,y1=-1;for(let yy=0;yy<hh;yy++)for(let xx=0;xx<w;xx++)if(!bg((yy*w+xx)*4)){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy}
+  if(x1<0||(x0+(w-1-x1)<w*.02&&y0+(hh-1-y1)<hh*.02))return done(id);
+  const X0=Math.max(0,Math.floor(x0/s)),Y0=Math.max(0,Math.floor(y0/s)),CW=Math.max(1,Math.min(W-X0,Math.ceil((x1-x0+1)/s))),CH=Math.max(1,Math.min(H-Y0,Math.ceil((y1-y0+1)/s))),o=document.createElement('canvas');o.width=CW;o.height=CH;o.getContext('2d').drawImage(im,X0,Y0,CW,CH,0,0,CW,CH);
+  const nid=addImg(o.toDataURL('image/png'));imgs[nid].dim=[CW,CH];imgs[nid].trim=nid;return done(nid)}
+const imgDim=id=>imgs[id].dim||[imgs[id].el.naturalWidth||1,imgs[id].el.naturalHeight||1];
+function placeImg(id,ar,name,fit,at){fit=fit||(state.layers.some(l=>l.t==='img')?'safe':'cover');if(fit==='cover'){const t=trimImg(id);if(t!==id){id=t;const dm=imgDim(t);ar=dm[0]/dm[1]}at=null}let[w,h]=fitImg(ar,fit==='cover'?'cover':'safe');if(fit!=='cover'){w*=.8;h*=.8}const L=addLayer({t:'img',img:id,w,h,name:(name||'Imagem').replace(/\.[^.]+$/,'').slice(0,30),br:100,ct:100,sat:100});if(at){L.x=at[0];L.y=at[1];commit();draw()}return L}
 function placeImage(src,ar,name,fit,toUps){const id=addImg(src);if(toUps){ups.unshift(id);renderUps()}return placeImg(id,ar,name,fit)}
 function addImageFile(file,place,at){if(!file||!file.type.startsWith('image/'))return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{let src=fr.result;const max=2400,s=Math.min(1,max/Math.max(im.width,im.height));if(s<1){const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);src=file.type==='image/png'?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.92)}const id=addImg(src);ups.unshift(id);renderUps();persist();if(place&&view==='edit')placeImg(id,im.width/im.height,file.name,null,at);else toast('Imagem enviada para Uploads. Toque nela para usar.')};im.onerror=()=>toast('Formato de imagem não suportado.');im.src=fr.result};fr.readAsDataURL(file)}
 function renderUps(){$('#upban').hidden=!replaceId;const list=ups.filter(id=>imgs[id]);$('#upg').innerHTML=list.length?list.map(id=>`<div class="up" draggable="true" data-up="${id}" role="button" tabindex="0" aria-label="Usar imagem"><img src="${imgs[id].src}" alt="" draggable="false"><button class="x" data-unup="${id}" aria-label="Remover dos uploads">×</button></div>`).join(''):'<p class="note" style="grid-column:1/-1">Seus uploads aparecem aqui e ficam guardados para usar em qualquer botton.</p>'}
@@ -641,7 +654,7 @@ function useUpload(id,at){const el=imgs[id].el,ar=(el.naturalWidth/el.naturalHei
   placeImg(id,ar,'Imagem',null,at)}
 $('#imgf').onchange=e=>{[...e.target.files].forEach(f=>addImageFile(f,false));e.target.value=''};
 stageEl.addEventListener('dragover',e=>e.preventDefault());
-stageEl.addEventListener('drop',e=>{e.preventDefault();if(view!=='edit')return;const at=e.target===cv?toMM(e):null;const t=e.dataTransfer.getData('text/plain');if(t&&t.startsWith('up:')){const id=t.slice(3);if(imgs[id])useUpload(id,at);return}[...e.dataTransfer.files].forEach(f=>addImageFile(f,true,at))});
+stageEl.addEventListener('drop',e=>{e.preventDefault();if(view!=='edit')return;const at=e.target===cv?toMM(e):null;const t=e.dataTransfer.getData('text/plain');if(t&&t.startsWith('up:')){const id=t.slice(3);if(imgs[id])useUpload(id,state.layers.some(l=>l.t==='img')?at:null);return}[...e.dataTransfer.files].forEach(f=>addImageFile(f,true,at))});
 let pasteImg=false;
 window.addEventListener('paste',e=>{if(/INPUT|TEXTAREA/.test(document.activeElement&&document.activeElement.tagName))return;if(panel==='imp'&&!work.classList.contains('pclosed')){for(const it of (e.clipboardData&&e.clipboardData.items)||[])if(it.type.startsWith('image/')){pasteImg=true;impFile(it.getAsFile());return}}for(const it of (e.clipboardData&&e.clipboardData.items)||[])if(it.type.startsWith('image/')){pasteImg=true;addImageFile(it.getAsFile(),true)}});
 
